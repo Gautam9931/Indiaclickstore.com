@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>India Click Store</title>
+
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- FIREBASE COMPAT LIBRARIES -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <style>
+        :root {
+            --primary: #2874f0;
+            --secondary: #fb641b;
+            --dark: #212121;
+            --light: #f1f3f6;
+            --white: #ffffff;
+            --sidebar-width: 280px;
+            --header-height: 60px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--light); padding-top: var(--header-height); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+
+        /* HEADER */
+        header { position: fixed; top: 0; left: 0; width: 100%; height: var(--header-height); background: var(--primary); color: var(--white); display: flex; align-items: center; justify-content: space-between; padding: 0 15px; z-index: 1000; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .header-left, .header-right { display: flex; align-items: center; justify-content: center; height: 40px; }
+        .menu-btn { font-size: 22px; cursor: pointer; }
+        .site-title { font-size: 18px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; text-align: center; flex: 1; }
+
+        /* Notification Icon Style */
+        .notif-btn { position: relative; font-size: 20px; cursor: pointer; margin-left: 10px; color: white; }
+        .notif-badge { position: absolute; top: -5px; right: -5px; background: var(--secondary); color: white; font-size: 10px; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 1px solid white; display: none; }
+
+        /* SIDEBAR */
+        .sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1001; display: none; }
+        .sidebar { position: fixed; top: 0; left: -100%; width: var(--sidebar-width); height: 100%; background: var(--white); z-index: 1002; transition: 0.3s ease; overflow-y: auto; display: flex; flex-direction: column; }
+        .sidebar.active { left: 0; }
+        .sidebar-header { background: var(--primary); padding: 15px; text-align: center; display: flex; align-items: center; justify-content: center; min-height: 80px; }
+        .sidebar-logo-img { max-width: 180px; max-height: 60px; object-fit: contain; filter: brightness(0) invert(1); }
+        .sidebar-menu { flex: 1; padding: 10px 0; }
+        .menu-item { display: flex; align-items: center; padding: 12px 20px; color: var(--dark); text-decoration: none; font-size: 15px; border-bottom: 1px solid #eee; cursor: pointer; }
+        .menu-item:hover { background: #f9f9f9; color: var(--primary); }
+        .menu-item i { width: 30px; color: var(--secondary); }
+        .sidebar-footer { padding: 20px; border-top: 1px solid #eee; text-align: center; }
+        .social-icons a { color: var(--dark); margin: 0 8px; font-size: 18px; }
+        .owner-info { margin-top: 10px; font-size: 12px; color: #555; font-weight: 600; }
+
+        /* CONTAINER */
+        .container { max-width: 1200px; margin: 0 auto; padding: 15px; display: none; }
+        .container.active-page { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* BACK BUTTON */
+        .back-btn-container { margin-bottom: 15px; }
+        .back-btn { background: #333; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 5px; }
+        .back-btn:hover { background: #000; }
+
+        /* HOME COMPONENTS & SEARCH */
+        .search-section { background: white; padding: 15px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        
+        .search-input-container { 
+            display: flex; 
+            align-items: center; 
+            width: 100%; 
+            border: 1px solid #ddd; 
+            border-radius: 4px; 
+            background: #fff; 
+            padding: 5px; 
+        }
+        
+        .search-icon-left { color: #888; padding: 0 10px; font-size: 16px; }
+        
+        .search-bar { 
+            flex: 1; 
+            padding: 8px 5px; 
+            border: none; 
+            font-size: 14px; 
+            outline: none; 
+            background: transparent; 
+        }
+
+        /* SLIDER CSS */
+        .slider-container { 
+            width: 100%; height: 180px; background: #ddd; border-radius: 4px; 
+            overflow: hidden; margin-bottom: 20px; position: relative; 
+        }
+        .slide { 
+            width: 100%; height: 100%; object-fit: cover; 
+            display: none; position: absolute; top: 0; left: 0; 
+            opacity: 0; transition: opacity 1s ease-in-out; 
+        }
+        .slide.active { display: block; opacity: 1; }
+        
+        @media(min-width: 768px) { .slider-container { height: 300px; } }
+
+        /* Sections */
+        .section-title { font-size: 18px; font-weight: 600; margin-bottom: 15px; border-left: 4px solid var(--primary); padding-left: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .view-all-link { font-size: 12px; font-weight: 400; color: var(--primary); cursor: pointer; }
+
+        /* Grids */
+        .grid-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+        @media(min-width: 600px) { .grid-container { grid-template-columns: repeat(3, 1fr); } }
+        
+        /* Product Card Style */
+        .product-card { background: white; border-radius: 4px; padding: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); cursor: pointer; text-align: center; display:flex; flex-direction: column; justify-content: space-between; height: 100%; }
+        .p-img-box { width: 100%; height: 140px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 8px; }
+        .p-img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform 0.2s; }
+        .product-card:hover .p-img { transform: scale(1.05); }
+        
+        .p-title { font-size: 14px; font-weight: 500; margin-bottom: 5px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 36px; }
+        
+        .p-price { color: var(--dark); font-weight: 700; font-size: 16px; margin-bottom: 2px; }
+        .p-meta { font-size: 11px; color: #888; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .p-btn { display: block; width: 100%; padding: 10px 0; background: var(--secondary); color: white; text-decoration: none; border-radius: 3px; font-weight: 600; font-size: 13px; text-align: center; transition: background 0.2s; }
+        .p-btn:hover { background: #e05a18; }
+
+        /* Circles */
+        .circle-grid { display: flex; overflow-x: auto; gap: 15px; padding-bottom: 10px; margin-bottom: 20px; }
+        .circle-item { min-width: 80px; text-align: center; cursor: pointer; }
+        .circle-img { width: 60px; height: 60px; border-radius: 50%; border: 1px solid #ddd; object-fit: contain; background: white; margin-bottom: 5px; }
+        .circle-name { font-size: 12px; font-weight: 500; }
+
+        /* Notification List Item Style */
+        .notif-card { background: white; padding: 15px; border-radius: 5px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; gap: 15px; align-items: center; border-left: 3px solid var(--secondary); }
+        .notif-img { width: 50px; height: 50px; object-fit: contain; border: 1px solid #eee; border-radius: 4px; }
+        .notif-content h4 { font-size: 14px; margin-bottom: 3px; color: var(--dark); }
+        .notif-content p { font-size: 12px; color: #666; }
+        .notif-time { font-size: 10px; color: #999; margin-top: 5px; }
+        
+        .enable-notif-btn { background: #4CAF50; color: white; padding: 10px; width: 100%; border: none; border-radius: 5px; margin-bottom: 15px; cursor: pointer; display: none; }
+
+        /* ADMIN PANEL & FORMS */
+        .admin-login-box { max-width: 400px; margin: 50px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .form-input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 4px; }
+        .form-btn { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; }
+        .form-btn.update-btn { background: #28a745; display: none; } /* Green for Update */
+        
+        .admin-tabs { display: flex; overflow-x: auto; background: white; border-bottom: 1px solid #ddd; margin-bottom: 20px; }
+        .tab-btn { padding: 15px 20px; border: none; background: none; cursor: pointer; white-space: nowrap; font-weight: 500; color: #555; }
+        .tab-btn.active { border-bottom: 3px solid var(--primary); color: var(--primary); }
+
+        .admin-section { display: none; }
+        .admin-section.active { display: block; }
+        
+        .admin-list-item { background: white; padding: 10px; margin-bottom: 10px; border-left: 3px solid var(--secondary); display: flex; justify-content: space-between; align-items: center; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; cursor: pointer; border: none; border-radius: 3px; margin-left: 5px; }
+        .btn-danger { background: #ff4444; color: white; }
+        .btn-edit { background: #ffc107; color: #333; }
+        .btn-primary { background: var(--primary); color: white; }
+
+        /* FILTER PAGE CSS */
+        .filter-label { font-size: 14px; font-weight: 600; color: #555; margin-bottom: 5px; display: block; }
+
+        /* Static Page */
+        .static-content { background: white; padding: 20px; border-radius: 4px; line-height: 1.6; }
+        .contact-form input, .contact-form textarea, .contact-form select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        
+        /* Messages Styling in Admin */
+        .message-card { background: #fff; padding: 15px; border-bottom: 1px solid #eee; margin-bottom: 10px; border-left: 3px solid #009688; }
+        .msg-header { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 13px; font-weight: 600; }
+        .msg-body { font-size: 13px; color: #555; margin-bottom: 10px; }
+        .msg-footer { display: flex; justify-content: flex-end; }
+
+        /* FOOTER CSS */
+        .footer-new {
+            background: #f0f4f8; 
+            padding: 40px 20px 20px;
+            text-align: center;
+            margin-top: 30px;
+            border-top: 1px solid #e1e4e8;
+        }
+
+        .f-logo-section { margin-bottom: 25px; }
+        .f-logo-img { max-width: 160px; height: auto; margin-bottom: 15px; }
+        
+        .f-desc {
+            font-size: 13px;
+            color: #333;
+            line-height: 1.6;
+            max-width: 700px;
+            margin: 0 auto;
+            font-weight: 400;
+        }
+
+        .f-social-section { margin-bottom: 30px; }
+        .f-social-section h4 { font-size: 16px; font-weight: 600; color: #212121; margin-bottom: 5px; }
+        .f-social-section p { font-size: 12px; color: #757575; margin-bottom: 15px; }
+
+        .f-social-icons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .s-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: white;
+            font-size: 20px;
+            transition: transform 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .s-btn:hover { transform: scale(1.1); }
+
+        .fb { background: #1877F2; }
+        .wa { background: #25D366; }
+        .tg { background: #0088cc; }
+        .in { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%); }
+        .tw { background: #FF0000; }
+        
+        .f-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px 25px;
+            margin-bottom: 25px;
+        }
+
+        .f-links span {
+            font-size: 13px;
+            color: #424242;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .f-links span:hover { color: var(--primary); text-decoration: underline; }
+
+        .f-copyright {
+            font-size: 12px;
+            color: #c0392b; 
+            font-weight: 500;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+<div class="sidebar" id="sidebar">
+    <!-- LOGO -->
+    <div class="sidebar-header">
+        <img src="https://via.placeholder.com/150x50?text=LOGO" id="sidebar-logo-img" class="sidebar-logo-img" alt="Logo">
+    </div>
+    <div class="sidebar-menu" id="sidebar-menu-items">
+        <!-- USER MENU -->
+        <div id="user-menu">
+            <div class="menu-item" onclick="navigateTo('home'); toggleSidebar()"><i class="fa fa-home"></i> Home</div>
+            <!-- DYNAMIC CUSTOM TABS -->
+            <div id="sidebar-custom-tabs"></div>
+            
+            <!-- UPDATED SHARE APP TAB -->
+            <div class="menu-item" onclick="nativeShare(); toggleSidebar()"><i class="fa fa-share-alt"></i> Share App</div>
+
+            <div class="menu-item" onclick="navigateTo('filter'); toggleSidebar()"><i class="fa fa-filter"></i> Filter Products</div>
+            <div class="menu-item" onclick="navigateTo('all-products'); toggleSidebar()"><i class="fa fa-shopping-bag"></i> All Products</div>
+            <div class="menu-item" onclick="navigateTo('all-categories'); toggleSidebar()"><i class="fa fa-list"></i> All Categories</div>
+            <div class="menu-item" onclick="navigateTo('all-brands'); toggleSidebar()"><i class="fa fa-tags"></i> Top Brands</div>
+            
+            <div class="menu-item" onclick="navigateTo('admin-login'); toggleSidebar()"><i class="fa fa-lock"></i> Admin Login</div>
+        </div>
+
+        <!-- ADMIN MENU -->
+        <div id="admin-menu" style="display:none;">
+            <div class="menu-item" onclick="adminLogout(); toggleSidebar()"><i class="fa fa-sign-out-alt"></i> Logout</div>
+        </div>
+    </div>
+    <div class="sidebar-footer">
+        <div class="social-icons" id="sidebar-socials"></div>
+        <div class="owner-info">
+            Owner By -<br>
+            Gautam Kumar
+        </div>
+    </div>
+</div>
+
+<!-- HEADER -->
+<header>
+    <div class="header-left"><i class="fa fa-bars menu-btn" onclick="toggleSidebar()"></i></div>
+    <div class="site-title" id="header-site-title">India Click Store</div>
+    <div class="header-right">
+        <div class="notif-btn" onclick="navigateTo('notifications');">
+            <i class="fa fa-bell"></i>
+            <span class="notif-badge" id="notif-badge">0</span>
+        </div>
+    </div>
+</header>
+
+<!-- MAIN CONTENT -->
+
+<!-- 1. HOME VIEW -->
+<div id="view-home" class="container active-page">
+    <div class="search-section">
+        <div class="search-input-container">
+            <i class="fa fa-search search-icon-left"></i>
+            <input type="text" class="search-bar" placeholder="Search...">
+        </div>
+    </div>
+
+    <div class="slider-container" id="homeSlider"></div>
+
+    <div class="section-title">Top Brands <span class="view-all-link" onclick="navigateTo('all-brands')">View All</span></div>
+    <div class="circle-grid" id="homeBrands"></div>
+
+    <div class="section-title">Categories <span class="view-all-link" onclick="navigateTo('all-categories')">View All</span></div>
+    <div class="circle-grid" id="homeCategories"></div>
+
+    <div id="home-custom-tabs-area"></div>
+
+    <div class="section-title">Latest Products <span class="view-all-link" onclick="navigateTo('all-products')">View All</span></div>
+    <div id="home-latest-products" class="grid-container"></div>
+
+    <div class="section-title">All Products <span class="view-all-link" onclick="navigateTo('all-products')">View All</span></div>
+    <div id="home-all-products" class="grid-container"></div>
+
+    <div class="footer-new">
+        <div class="f-logo-section">
+            <img src="https://via.placeholder.com/150x50?text=LOGO" id="f-logo-img" class="f-logo-img" alt="Store Logo">
+            <p class="f-desc">
+                India Click Store: Your trusted platform for the best deals.
+            </p>
+        </div>
+
+        <div class="f-social-section">
+            <h4>Follow Us On Social Media</h4>
+            <p>Get Latest Update On Social Media</p>
+            <div class="f-social-icons">
+                <a id="f-fb" href="#" target="_blank" class="s-btn fb"><i class="fab fa-facebook-f"></i></a>
+                <a id="f-wa" href="#" target="_blank" class="s-btn wa"><i class="fab fa-whatsapp"></i></a>
+                <a id="f-tg" href="#" target="_blank" class="s-btn tg"><i class="fab fa-telegram-plane"></i></a>
+                <a id="f-in" href="#" target="_blank" class="s-btn in"><i class="fab fa-instagram"></i></a>
+                <a id="f-tw" href="#" target="_blank" class="s-btn tw"><i class="fab fa-twitter"></i></a> 
+            </div>
+        </div>
+
+        <div class="f-links">
+             <span onclick="navigateToPage('about')">About Us</span>
+             <span onclick="navigateToPage('contact')">Contact Us</span>
+             <span onclick="navigateToPage('disclaimer')">Disclaimer</span>
+             <span onclick="navigateToPage('privacy')">Privacy Policy</span>
+             <span onclick="navigateToPage('applyjob')">Apply For Job</span>
+             <span onclick="navigateToPage('correction')">Correction Policy</span>
+             <span onclick="navigateToPage('dnpa')">DNPA Code of Ethics</span>
+             <span onclick="navigateToPage('factcheck')">Fact Checking Policy</span>
+        </div>
+
+        <div class="f-copyright" id="footer-copyright-text">
+            © 2025 IndiaClickStore.com All rights reserved
+        </div>
+    </div>
+</div>
+
+<!-- 2. GENERIC LIST VIEW -->
+<div id="view-list" class="container">
+    <div class="back-btn-container"><button class="back-btn" onclick="goBack()"><i class="fa fa-arrow-left"></i> Back</button></div>
+    <h2 id="list-title" class="section-title">List</h2>
+    <div id="list-container" class="grid-container"></div>
+</div>
+
+<!-- 3. ALL PRODUCTS VIEW -->
+<div id="view-products" class="container">
+    <div class="back-btn-container"><button class="back-btn" onclick="goBack()"><i class="fa fa-arrow-left"></i> Back</button></div>
+    <h2 class="section-title" id="products-page-title">All Products</h2>
+    <div id="products-container" class="grid-container"></div>
+</div>
+
+<!-- VIEW: CUSTOM TAB PAGE VIEW -->
+<div id="view-custom-tab" class="container">
+    <div class="back-btn-container"><button class="back-btn" onclick="goBack()"><i class="fa fa-arrow-left"></i> Back</button></div>
+    <h2 class="section-title" id="custom-tab-title">Page Title</h2>
+    <div id="custom-tab-products" class="grid-container"></div>
+</div>
+
+<!-- VIEW: SHARE APP PAGE (FALLBACK) -->
+<div id="view-share" class="container">
+    <div class="back-btn-container"><button class="back-btn" onclick="goBack()"><i class="fa fa-arrow-left"></i> Back</button></div>
+    <h2 class="section-title">Share App</h2>
+    <div style="background:white; padding:20px; border-radius:5px; text-align:center;">
+        <img src="https://via.placeholder.com/200x200?text=Share+App" id="share-app-img" style="max-width:100%; height:auto; margin-bottom:15px;">
+        <p>Scan to download or share with friends!</p>
+        <button class="p-btn" style="margin-top:15px;" onclick="navigator.clipboard.writeText(window.location.href); alert('Link Copied!')">Copy App Link</button>
+    </div>
+</div>
+
+<!-- VIEW: FILTER PAGE -->
+<div id="view-filter" class="container">
+    <div class="back-btn-container"><button class="back-btn" onclick="goBack()"><i class="fa fa-arrow-left"></i> Back</button></div>
+    <h2 class="section-title">Filter Products</h2>
+    <div style="background: white; padding: 20px; border-radius: 5px;">
+        <label class="filter-label">Category</label>
+        <select id="filter-category" class="form-input"><option value="">All Categories</option></select>
+        <label class="filter-label">Brand</label>
+        <select id="filter-brand" class="form-input"><option value="">All Brands</option></select>
+        <label class="filter-label">Price Range (₹)</label>
+        <div style="display:flex; gap:10px;">
+            <input type="number" id="filter-min" class="form-input" placeholder="Min Price">
+            <input type="number" id="filter-max" class="form-input" placeholder="Max Price">
+        </div>
+        <button onclick="applyFilters()" class="p-btn" style="margin-top:10px;">Apply Filter</button>
+        <button onclick="clearFilters()" class="p-btn" style="margin-top:10px; background:#888;">Clear Filter</button>
+    </div>
+</div>
+
+<!-- VIEW: NOTIFICATIONS -->
+<div id="view-notifications" class="container">
+    <div class="back-btn-container"><button class="back-btn" onclick="goBack()"><i class="fa fa-arrow-left"></i> Back</button></div>
+    <h2 class="section-title">Notifications</h2>
+    <button id="enable-notif-btn" class="enable-notif-btn" onclick="requestNotifyPermission()">🔔 Enable Push Notifications</button>
+    <div id="notification-list-container">
+        <p style="text-align:center; color:#777;">Loading notifications...</p>
+    </div>
+</div>
+
+<!-- 4. STATIC PAGES VIEW -->
+<div id="view-static" class="container">
+    <div class="back-btn-container"><button class="back-btn" onclick="goBack()"><i class="fa fa-arrow-left"></i> Back</button></div>
+    <div class="static-content" id="static-content-area"></div>
+</div>
+
+<!-- 5. ADMIN LOGIN -->
+<div id="view-admin-login" class="container">
+    <div class="back-btn-container"><button class="back-btn" onclick="goBack()"><i class="fa fa-arrow-left"></i> Back to Site</button></div>
+    <div class="admin-login-box">
+        <h2 style="text-align:center; margin-bottom:20px;">Admin Login</h2>
+        <input type="email" id="adminEmail" class="form-input" placeholder="Email">
+        <input type="password" id="adminPass" class="form-input" placeholder="Password">
+        <button onclick="adminLogin()" class="form-btn">Login</button>
+        <p id="loginError" style="color:red; margin-top:10px; text-align:center; font-size:12px;"></p>
+    </div>
+</div>
+
+<!-- 6. ADMIN DASHBOARD -->
+<div id="view-admin-dashboard" class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h2>Admin Panel</h2>
+        <button onclick="adminLogout()" class="btn-sm btn-danger">Logout</button>
+    </div>
+
+    <div class="admin-tabs">
+        <button class="tab-btn active" onclick="switchAdminTab('tab-slider')">Slider</button>
+        <button class="tab-btn" onclick="switchAdminTab('tab-custom-pages')">Custom Tabs</button>
+        <button class="tab-btn" onclick="switchAdminTab('tab-custom-products')">Tab Products</button>
+        <button class="tab-btn" onclick="switchAdminTab('tab-products')">Products</button>
+        <button class="tab-btn" onclick="switchAdminTab('tab-categories')">Categories</button>
+        <button class="tab-btn" onclick="switchAdminTab('tab-brands')">Brands</button>
+        <button class="tab-btn" onclick="switchAdminTab('tab-notifications')">Notifications</button>
+        <button class="tab-btn" onclick="switchAdminTab('tab-messages')">Messages</button>
+        <button class="tab-btn" onclick="switchAdminTab('tab-job-apps')">Job Apps</button>
+        <button class="tab-btn" onclick="switchAdminTab('tab-settings')">Settings</button>
+        <button class="tab-btn" onclick="switchAdminTab('tab-pages')">Pages</button>
+    </div>
+
+    <!-- Admin Slider -->
+    <div id="tab-slider" class="admin-section active">
+        <div style="background:white; padding:15px; margin-bottom:15px;">
+            <h3>Add Slider Image</h3>
+            <input type="text" id="as-img" class="form-input" placeholder="Image URL">
+            <button onclick="saveSlide()" class="form-btn">Add Slide</button>
+        </div>
+        <div id="admin-slider-list"></div>
+    </div>
+
+    <!-- ADMIN CUSTOM PAGES (TABS) - UPDATED -->
+    <div id="tab-custom-pages" class="admin-section">
+        <div style="background:white; padding:15px; margin-bottom:15px;">
+            <h3>Create Sidebar Tab/Page</h3>
+            <input type="hidden" id="act-id"> <!-- Hidden ID for Editing -->
+            <input type="text" id="act-name" class="form-input" placeholder="Tab Name (e.g. Special Offer)">
+            <input type="text" id="act-icon" class="form-input" placeholder="Icon Class (e.g. fa fa-star)">
+            <label style="font-size:13px; display:block; margin-bottom:10px;">
+                <input type="checkbox" id="act-home"> Show on Home Page
+            </label>
+            <button onclick="saveCustomTab()" id="btn-save-tab" class="form-btn">Create Tab</button>
+            <button onclick="updateCustomTab()" id="btn-update-tab" class="form-btn update-btn">Update Tab</button>
+            <button onclick="resetTabForm()" id="btn-cancel-tab" class="form-btn" style="background:#666; margin-top:5px; display:none;">Cancel</button>
+        </div>
+        <div id="admin-custom-tabs-list"></div>
+    </div>
+
+    <!-- ADMIN CUSTOM TAB PRODUCTS -->
+    <div id="tab-custom-products" class="admin-section">
+        <div style="background:white; padding:15px; margin-bottom:15px;">
+            <h3>Add Product to Custom Tab</h3>
+            <select id="acp-tab-select" class="form-input"><option value="">Select Tab</option></select>
+            <input type="text" id="acp-name" class="form-input" placeholder="Product Name">
+            <input type="text" id="acp-img" class="form-input" placeholder="Image URL">
+            <input type="text" id="acp-btn-text" class="form-input" placeholder="Button Name (e.g. Download, Buy)">
+            <input type="text" id="acp-link" class="form-input" placeholder="Link">
+            <p style="color:red; font-size:12px; margin-bottom:10px;">Note: No price option for these products.</p>
+            <button onclick="saveCustomProduct()" class="form-btn">Add Product</button>
+        </div>
+        <div id="admin-custom-products-list"></div>
+    </div>
+
+    <!-- Admin Products -->
+    <div id="tab-products" class="admin-section">
+        <div style="background:white; padding:15px; margin-bottom:15px;">
+            <h3>Add Main Product</h3>
+            <input type="text" id="ap-name" class="form-input" placeholder="Product Name">
+            <input type="text" id="ap-price" class="form-input" placeholder="Price (e.g. ₹999)">
+            <input type="text" id="ap-img" class="form-input" placeholder="Image URL">
+            <select id="ap-cat" class="form-input"><option value="">Select Category</option></select>
+            <select id="ap-brand" class="form-input"><option value="">Select Brand</option></select>
+            <input type="text" id="ap-link" class="form-input" placeholder="Affiliate Link (Buy URL)">
+            <button onclick="saveProduct()" class="form-btn">Add Product</button>
+        </div>
+        <div id="admin-product-list"></div>
+    </div>
+
+    <!-- Admin Categories -->
+    <div id="tab-categories" class="admin-section">
+        <div style="background:white; padding:15px; margin-bottom:15px;">
+            <input type="text" id="ac-name" class="form-input" placeholder="Category Name">
+            <input type="text" id="ac-img" class="form-input" placeholder="Image URL (Icon)">
+            <button onclick="saveCategory()" class="form-btn">Add Category</button>
+        </div>
+        <div id="admin-category-list"></div>
+    </div>
+
+    <!-- Admin Brands -->
+    <div id="tab-brands" class="admin-section">
+        <div style="background:white; padding:15px; margin-bottom:15px;">
+            <input type="text" id="ab-name" class="form-input" placeholder="Brand Name">
+            <input type="text" id="ab-img" class="form-input" placeholder="Image URL">
+            <button onclick="saveBrand()" class="form-btn">Add Brand</button>
+        </div>
+        <div id="admin-brand-list"></div>
+    </div>
+
+    <!-- Admin Notifications -->
+    <div id="tab-notifications" class="admin-section">
+        <div id="admin-notification-list"></div>
+    </div>
+
+    <!-- ADMIN JOB APPLICATIONS -->
+    <div id="tab-job-apps" class="admin-section">
+        <div style="background:white; padding:15px; margin-bottom:15px;">
+            <h3>Job Applications</h3>
+        </div>
+        <div id="admin-job-list"></div>
+    </div>
+
+    <!-- Admin Messages -->
+    <div id="tab-messages" class="admin-section">
+        <div id="admin-messages-list"></div>
+    </div>
+
+    <!-- Admin Settings -->
+    <div id="tab-settings" class="admin-section">
+        <div style="background:white; padding:15px;">
+            <h3>Website Name</h3>
+            <input type="text" id="set-name" class="form-input" placeholder="Website Name">
+            <h3>Website Logo</h3>
+            <input type="text" id="set-logo" class="form-input" placeholder="Logo Image URL">
+            <h3>Share App Image</h3>
+            <input type="text" id="set-share-img" class="form-input" placeholder="Share App Image/QR URL">
+            <h3>Footer Copyright Text</h3>
+            <input type="text" id="set-copyright" class="form-input" placeholder="© 2025 ...">
+            
+            <h3>Social Media</h3>
+            <input type="text" id="set-fb" class="form-input" placeholder="Facebook URL">
+            <input type="text" id="set-insta" class="form-input" placeholder="Instagram URL">
+            <input type="text" id="set-tw" class="form-input" placeholder="Twitter URL">
+            <input type="text" id="set-wa" class="form-input" placeholder="WhatsApp Number">
+            <input type="text" id="set-tg" class="form-input" placeholder="Telegram URL">
+            <button onclick="saveSettings()" class="form-btn">Save Settings</button>
+        </div>
+    </div>
+
+    <!-- Admin Pages -->
+    <div id="tab-pages" class="admin-section">
+        <select id="page-select" class="form-input" onchange="loadPageContent()">
+            <option value="about">About Us</option>
+            <option value="contact">Contact Us</option>
+            <option value="disclaimer">Disclaimer</option>
+            <option value="privacy">Privacy Policy</option>
+            <option value="correction">Correction Policy</option>
+            <option value="dnpa">DNPA Code of Ethics</option>
+            <option value="factcheck">Fact Checking Policy</option>
+        </select>
+        <textarea id="page-content-editor" class="form-input" style="height:200px;" placeholder="HTML Content here..."></textarea>
+        <button onclick="savePageContent()" class="form-btn">Update Page Content</button>
+    </div>
+</div>
+
+<!-- JAVASCRIPT LOGIC -->
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAmQEQoC5S7wAFhdGfoysY2VXMMJ5k7Vs4",
+        authDomain: "india-click-store.firebaseapp.com",
+        databaseURL: "https://india-click-store-default-rtdb.firebaseio.com",
+        projectId: "india-click-store",
+        storageBucket: "india-click-store.firebasestorage.app",
+        messagingSenderId: "397965922156",
+        appId: "1:397965922156:web:1d6c7f2d73559c61ae6d49"
+    };
+
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    let categories = [];
+    let brands = [];
+    let products = [];
+    let slides = [];
+    let notifications = [];
+    let messages = [];
+    let pages = {};
+    let settings = {};
+    let customTabs = [];
+    let customProducts = [];
+    let jobApps = [];
+
+    // --- NEW SHARE LOGIC ---
+    window.nativeShare = async () => {
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: document.title,
+                    text: 'Check out this amazing store!',
+                    url: window.location.href
+                });
+            } catch (err) {
+                console.log('Error sharing:', err);
+            }
+        } else {
+            navigateTo('share');
+        }
+    };
+
+    window.toggleSidebar = () => {
+        document.getElementById('sidebar').classList.toggle('active');
+        const overlay = document.querySelector('.sidebar-overlay');
+        overlay.style.display = overlay.style.display === 'block' ? 'none' : 'block';
+    };
+
+    window.goBack = () => {
+        navigateTo('home');
+    };
+
+    window.navigateTo = (viewId) => {
+        if(viewId !== 'admin-dashboard' && viewId !== 'admin-login') {
+            if(auth.currentUser) {
+                auth.signOut();
+                updateSidebarForUser();
+            }
+        }
+
+        document.querySelectorAll('.container').forEach(el => el.classList.remove('active-page'));
+        
+        if(viewId === 'home') {
+            document.getElementById('view-home').classList.add('active-page');
+            renderHomeLatestProducts();
+            renderHomeAllProducts();
+        } else if(viewId === 'view-custom-tab') {
+             document.getElementById('view-custom-tab').classList.add('active-page');
+        } else if(viewId === 'all-categories') {
+            renderList('categories');
+            document.getElementById('view-list').classList.add('active-page');
+        } else if(viewId === 'all-brands') {
+            renderList('brands');
+            document.getElementById('view-list').classList.add('active-page');
+        } else if(viewId === 'all-products') {
+            renderPublicProducts(products); 
+            document.getElementById('products-page-title').innerText = "All Products";
+            document.getElementById('view-products').classList.add('active-page');
+        } else if(viewId === 'notifications') {
+            document.getElementById('view-notifications').classList.add('active-page');
+            document.getElementById('notif-badge').style.display = 'none';
+        } else if(viewId === 'filter') {
+            document.getElementById('view-filter').classList.add('active-page');
+            populateFilterSelects();
+        } else {
+             const el = document.getElementById('view-' + viewId);
+             if(el) el.classList.add('active-page');
+        }
+    };
+
+    window.openCustomTab = (tabId, tabName) => {
+        navigateTo('view-custom-tab');
+        document.getElementById('custom-tab-title').innerText = tabName;
+        const cp = customProducts.filter(p => p.tabId === tabId);
+        const div = document.getElementById('custom-tab-products');
+        
+        if(cp.length === 0) {
+            div.innerHTML = "<p>No products in this tab.</p>";
+        } else {
+            div.innerHTML = cp.map(p => `
+                <div class="product-card">
+                    <div class="p-img-box"><img src="${p.img}" class="p-img"></div>
+                    <div class="p-title">${p.name}</div>
+                    <a href="${p.link}" target="_blank" class="p-btn">${p.btnText || 'View'}</a>
+                </div>
+            `).join('');
+        }
+    };
+
+    // FILTER LOGIC
+    function populateFilterSelects() {
+        const catSelect = document.getElementById('filter-category');
+        const brandSelect = document.getElementById('filter-brand');
+        catSelect.innerHTML = '<option value="">All Categories</option>' + categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+        brandSelect.innerHTML = '<option value="">All Brands</option>' + brands.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+    }
+
+    window.applyFilters = () => {
+        const cat = document.getElementById('filter-category').value;
+        const brand = document.getElementById('filter-brand').value;
+        const min = parseInt(document.getElementById('filter-min').value) || 0;
+        const max = parseInt(document.getElementById('filter-max').value) || 99999999;
+
+        const filtered = products.filter(p => {
+            let pPrice = parseInt(p.price.toString().replace(/[^0-9]/g, '')) || 0;
+            return (cat === "" || p.category === cat) && (brand === "" || p.brand === brand) && (pPrice >= min && pPrice <= max);
+        });
+        renderPublicProducts(filtered);
+        document.getElementById('products-page-title').innerText = "Filtered Results";
+        navigateTo('view-products'); 
+    };
+
+    window.clearFilters = () => {
+        document.getElementById('filter-category').value = "";
+        document.getElementById('filter-brand').value = "";
+        navigateTo('all-products');
+    };
+
+    // PAGES
+    window.navigateToPage = (pageKey) => {
+        document.querySelectorAll('.container').forEach(el => el.classList.remove('active-page'));
+        document.getElementById('view-static').classList.add('active-page');
+        const contentDiv = document.getElementById('static-content-area');
+        
+        if(pageKey === 'contact') {
+            contentDiv.innerHTML = `
+                <h2>Contact Us</h2>
+                <div class="contact-form">
+                    <input type="text" id="c-name" class="form-input" placeholder="Name">
+                    <input type="email" id="c-email" class="form-input" placeholder="Email">
+                    <textarea id="c-msg" class="form-input" placeholder="Message" style="height:100px;"></textarea>
+                    <button class="form-btn" onclick="submitMsg()">Send</button>
+                </div>
+            `;
+        } else if(pageKey === 'applyjob') {
+            contentDiv.innerHTML = `
+                <h2>Apply For Job</h2>
+                <div class="contact-form">
+                    <label>Full Name</label>
+                    <input type="text" id="job-name" class="form-input" placeholder="Your Name">
+                    <label>Mobile Number</label>
+                    <input type="text" id="job-mobile" class="form-input" placeholder="Mobile">
+                    <label>Upload Document (Link)</label>
+                    <input type="text" id="job-doc" class="form-input" placeholder="Paste Google Drive/Dropbox Link of Resume/ID">
+                    <label>Additional Details</label>
+                    <textarea id="job-details" class="form-input" placeholder="Tell us about yourself" style="height:100px;"></textarea>
+                    <button class="form-btn" onclick="submitJob()">Submit Application</button>
+                </div>
+            `;
+        } else {
+            contentDiv.innerHTML = pages[pageKey] || "<h2>Content coming soon...</h2>";
+        }
+    };
+
+    window.submitMsg = () => {
+        const name = document.getElementById('c-name').value;
+        const email = document.getElementById('c-email').value;
+        const msg = document.getElementById('c-msg').value;
+        if(name && email && msg) {
+            db.ref('messages').push({name, email, message: msg, date: new Date().toISOString()})
+            .then(() => alert('Message Sent!'));
+        }
+    };
+
+    window.submitJob = () => {
+        const name = document.getElementById('job-name').value;
+        const mobile = document.getElementById('job-mobile').value;
+        const doc = document.getElementById('job-doc').value;
+        const details = document.getElementById('job-details').value;
+
+        if(name && mobile && doc) {
+            db.ref('job_apps').push({name, mobile, doc, details, date: new Date().toISOString()})
+            .then(() => {
+                alert('Application Submitted Successfully!');
+                navigateTo('home');
+            });
+        } else {
+            alert('Please fill Name, Mobile and Document Link');
+        }
+    };
+
+    // FIREBASE LISTENERS
+    db.ref('categories').on('value', (s) => { categories=[]; s.forEach(c=>{categories.push({id:c.key,...c.val()})}); renderHomeCategories(); updateAdminCategoryList(); populateAdminSelects(); populateFilterSelects(); });
+    db.ref('brands').on('value', (s) => { brands=[]; s.forEach(c=>{brands.push({id:c.key,...c.val()})}); renderHomeBrands(); updateAdminBrandList(); populateAdminSelects(); populateFilterSelects(); });
+    db.ref('products').on('value', (s) => { products=[]; s.forEach(c=>{products.push({id:c.key,...c.val()})}); updateAdminProductList(); renderHomeLatestProducts(); renderHomeAllProducts(); renderPublicProducts(products); });
+    db.ref('slider').on('value', (s) => { slides=[]; s.forEach(c=>{slides.push({id:c.key,...c.val()})}); renderSlider(); updateAdminSliderList(); });
+    db.ref('notifications').on('value', (s) => { notifications=[]; s.forEach(c=>{notifications.push({id:c.key,...c.val()})}); notifications.reverse(); renderNotifications(); updateAdminNotificationList(); document.getElementById('notif-badge').innerText = notifications.length; if(notifications.length>0) document.getElementById('notif-badge').style.display='flex'; });
+    db.ref('messages').on('value', (s) => { messages=[]; s.forEach(c=>{messages.push({id:c.key,...c.val()})}); messages.reverse(); renderAdminMessages(); });
+    db.ref('pages').on('value', (s) => { pages = s.val() || {}; });
+    db.ref('settings').on('value', (s) => { settings = s.val() || {}; renderSettings(); });
+    
+    db.ref('custom_tabs').on('value', (s) => { 
+        customTabs=[]; s.forEach(c=>{customTabs.push({id:c.key,...c.val()})}); 
+        renderSidebarTabs(); 
+        renderHomeCustomTabs();
+        updateAdminCustomTabsList();
+        populateAdminTabSelect();
+    });
+    db.ref('custom_products').on('value', (s) => { 
+        customProducts=[]; s.forEach(c=>{customProducts.push({id:c.key,...c.val()})}); 
+        renderHomeCustomTabs();
+        updateAdminCustomProductsList();
+    });
+    db.ref('job_apps').on('value', (s) => { 
+        jobApps=[]; s.forEach(c=>{jobApps.push({id:c.key,...c.val()})}); 
+        jobApps.reverse();
+        renderAdminJobApps();
+    });
+
+    // RENDER FUNCTIONS
+    function renderSettings() {
+        if(settings.logo) { document.getElementById('sidebar-logo-img').src = settings.logo; document.getElementById('f-logo-img').src = settings.logo; }
+        if(settings.name) { 
+            document.title = settings.name; 
+            document.getElementById('header-site-title').innerText = settings.name; 
+        }
+        if(settings.shareImg) {
+            document.getElementById('share-app-img').src = settings.shareImg;
+        }
+        if(settings.copyright) {
+            document.getElementById('footer-copyright-text').innerText = settings.copyright;
+        }
+
+        const sidebarHtml = `
+            ${settings.facebook ? `<a href="${settings.facebook}" target="_blank"><i class="fab fa-facebook"></i></a>` : ''}
+            ${settings.instagram ? `<a href="${settings.instagram}" target="_blank"><i class="fab fa-instagram"></i></a>` : ''}
+            ${settings.twitter ? `<a href="${settings.twitter}" target="_blank"><i class="fab fa-twitter"></i></a>` : ''}
+            ${settings.whatsapp ? `<a href="https://wa.me/${settings.whatsapp}" target="_blank"><i class="fab fa-whatsapp"></i></a>` : ''}
+            ${settings.telegram ? `<a href="${settings.telegram}" target="_blank"><i class="fab fa-telegram"></i></a>` : ''}
+        `;
+        document.getElementById('sidebar-socials').innerHTML = sidebarHtml;
+        
+        if(settings.facebook) { document.getElementById('f-fb').href = settings.facebook; document.getElementById('f-fb').style.display='flex'; } else document.getElementById('f-fb').style.display='none';
+        if(settings.whatsapp) { document.getElementById('f-wa').href = `https://wa.me/${settings.whatsapp}`; document.getElementById('f-wa').style.display='flex'; } else document.getElementById('f-wa').style.display='none';
+        if(settings.telegram) { document.getElementById('f-tg').href = settings.telegram; document.getElementById('f-tg').style.display='flex'; } else document.getElementById('f-tg').style.display='none';
+        if(settings.instagram) { document.getElementById('f-in').href = settings.instagram; document.getElementById('f-in').style.display='flex'; } else document.getElementById('f-in').style.display='none';
+        if(settings.twitter) { document.getElementById('f-tw').href = settings.twitter; document.getElementById('f-tw').style.display='flex'; } else document.getElementById('f-tw').style.display='none';
+
+        if(document.getElementById('set-logo')) {
+            document.getElementById('set-name').value = settings.name || 'India Click Store';
+            document.getElementById('set-logo').value = settings.logo || '';
+            document.getElementById('set-share-img').value = settings.shareImg || '';
+            document.getElementById('set-copyright').value = settings.copyright || '';
+            document.getElementById('set-fb').value = settings.facebook || '';
+            document.getElementById('set-insta').value = settings.instagram || '';
+            document.getElementById('set-tw').value = settings.twitter || '';
+            document.getElementById('set-wa').value = settings.whatsapp || '';
+            document.getElementById('set-tg').value = settings.telegram || '';
+        }
+    }
+
+    // UPDATED SIDEBAR RENDER (USES ICON)
+    function renderSidebarTabs() {
+        document.getElementById('sidebar-custom-tabs').innerHTML = customTabs.map(t => `
+            <div class="menu-item" onclick="openCustomTab('${t.id}', '${t.name}'); toggleSidebar()"><i class="${t.icon || 'fa fa-star'}"></i> ${t.name}</div>
+        `).join('');
+    }
+
+    function renderHomeCustomTabs() {
+        const div = document.getElementById('home-custom-tabs-area');
+        const visibleTabs = customTabs.filter(t => t.showHome === true);
+        
+        div.innerHTML = visibleTabs.map(t => {
+            const cp = customProducts.filter(p => p.tabId === t.id).slice(0, 6);
+            return `
+                <div class="section-title">
+                    ${t.name} 
+                    <span class="view-all-link" onclick="openCustomTab('${t.id}', '${t.name}')">View All</span>
+                </div>
+                <div class="grid-container">
+                    ${cp.map(p => `
+                        <div class="product-card">
+                            <div class="p-img-box"><img src="${p.img}" class="p-img"></div>
+                            <div class="p-title">${p.name}</div>
+                            <a href="${p.link}" target="_blank" class="p-btn">${p.btnText || 'View'}</a>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderSlider() {
+        const container = document.getElementById('homeSlider');
+        if(slides.length === 0) { container.innerHTML = ''; return; }
+        container.innerHTML = slides.map((s, i) => `<img src="${s.img}" class="slide ${i===0?'active':''}">`).join('');
+        if(window.sliderInterval) clearInterval(window.sliderInterval);
+        let current = 0;
+        if(slides.length > 1) {
+            window.sliderInterval = setInterval(() => {
+                const els = document.querySelectorAll('.slide');
+                els[current].classList.remove('active');
+                current = (current + 1) % els.length;
+                els[current].classList.add('active');
+            }, 3000);
+        }
+    }
+
+    function renderHomeCategories() {
+        document.getElementById('homeCategories').innerHTML = categories.map(c => `<div class="circle-item"><img src="${c.img}" class="circle-img"><div class="circle-name">${c.name}</div></div>`).join('');
+    }
+
+    function renderHomeBrands() {
+        document.getElementById('homeBrands').innerHTML = brands.map(b => `<div class="circle-item"><img src="${b.img}" class="circle-img"><div class="circle-name">${b.name}</div></div>`).join('');
+    }
+
+    function getProductCardHTML(p) {
+        return `
+            <div class="product-card">
+                <div class="p-img-box"><img src="${p.img}" class="p-img"></div>
+                <div class="p-title">${p.name}</div>
+                <div class="p-price">${p.price}</div>
+                <div class="p-meta">${p.brand || ''} ${p.category || ''}</div>
+                <a href="${p.link}" target="_blank" class="p-btn">Buy Now</a>
+            </div>
+        `;
+    }
+
+    function renderPublicProducts(list) {
+        const div = document.getElementById('products-container');
+        if(list.length === 0) { div.innerHTML = "<p>No products.</p>"; return; }
+        div.innerHTML = list.map(p => getProductCardHTML(p)).join('');
+    }
+
+    function renderHomeLatestProducts() {
+        const div = document.getElementById('home-latest-products');
+        const latest = products.slice(-6).reverse();
+        div.innerHTML = latest.map(p => getProductCardHTML(p)).join('');
+    }
+
+    function renderHomeAllProducts() {
+        const div = document.getElementById('home-all-products');
+        const subset = products.slice(0, 6);
+        div.innerHTML = subset.map(p => getProductCardHTML(p)).join('');
+    }
+
+    function renderList(type) {
+        const div = document.getElementById('list-container');
+        const title = document.getElementById('list-title');
+        if (type === 'categories') {
+            title.innerText = "All Categories";
+            div.innerHTML = categories.map(c => `<div class="product-card" style="justify-content:center;"><div class="p-img-box"><img src="${c.img}" class="p-img"></div><div class="p-title" style="text-align:center">${c.name}</div></div>`).join('');
+        } else {
+            title.innerText = "All Brands";
+            div.innerHTML = brands.map(b => `<div class="product-card" style="justify-content:center;"><div class="p-img-box"><img src="${b.img}" class="p-img"></div><div class="p-title" style="text-align:center">${b.name}</div></div>`).join('');
+        }
+    }
+
+    function renderNotifications() {
+        document.getElementById('notification-list-container').innerHTML = notifications.map(n => `
+            <div class="notif-card" onclick="window.location.href='${n.link || '#'}'" style="cursor:pointer;">
+                <img src="${n.img}" class="notif-img">
+                <div class="notif-content"><h4>${n.title}</h4><p>${n.body}</p><div class="notif-time">${new Date(n.date).toLocaleString()}</div></div>
+            </div>
+        `).join('');
+    }
+
+    // ================= ADMIN LOGIC =================
+
+    function updateSidebarForAdmin() {
+        document.getElementById('user-menu').style.display = 'none';
+        document.getElementById('admin-menu').style.display = 'block';
+    }
+
+    function updateSidebarForUser() {
+        document.getElementById('user-menu').style.display = 'block';
+        document.getElementById('admin-menu').style.display = 'none';
+    }
+
+    window.checkAdminAccess = () => {
+        if(auth.currentUser) {
+            document.querySelectorAll('.container').forEach(el => el.classList.remove('active-page'));
+            document.getElementById('view-admin-dashboard').classList.add('active-page');
+            populateAdminSelects();
+            updateSidebarForAdmin(); 
+        } else {
+            document.querySelectorAll('.container').forEach(el => el.classList.remove('active-page'));
+            document.getElementById('view-admin-login').classList.add('active-page');
+        }
+    };
+
+    window.adminLogin = () => {
+        const email = document.getElementById('adminEmail').value;
+        const pass = document.getElementById('adminPass').value;
+        auth.signInWithEmailAndPassword(email, pass).then(() => { 
+            checkAdminAccess(); 
+        }).catch(e => { document.getElementById('loginError').innerText = e.message; });
+    };
+
+    window.adminLogout = () => { 
+        auth.signOut().then(() => { 
+            updateSidebarForUser();
+            navigateTo('home'); 
+        }); 
+    };
+
+    window.switchAdminTab = (tabId) => {
+        document.querySelectorAll('.admin-section').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        event.target.classList.add('active');
+    };
+
+    window.deleteItem = (path) => { if(confirm('Delete?')) db.ref(path).remove(); };
+
+    function populateAdminSelects() {
+        const catSelect = document.getElementById('ap-cat');
+        const brandSelect = document.getElementById('ap-brand');
+        if(!catSelect) return;
+        catSelect.innerHTML = '<option value="">Select Category</option>' + categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+        brandSelect.innerHTML = '<option value="">Select Brand</option>' + brands.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+    }
+    
+    function populateAdminTabSelect() {
+        const s = document.getElementById('acp-tab-select');
+        if(s) s.innerHTML = '<option value="">Select Tab</option>' + customTabs.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+    }
+
+    window.saveProduct = () => {
+        const name = document.getElementById('ap-name').value;
+        const price = document.getElementById('ap-price').value;
+        const img = document.getElementById('ap-img').value;
+        const cat = document.getElementById('ap-cat').value;
+        const brand = document.getElementById('ap-brand').value;
+        const link = document.getElementById('ap-link').value;
+        if(name && price && link) {
+            db.ref('products').push({ name, price, img, category: cat, brand: brand, link }).then(() => {
+                db.ref('notifications').push({ title: "New Product Alert!", body: `${name} is now available!`, img: img, link: link, date: new Date().toISOString() });
+                alert('Product Added!');
+            });
+        }
+    };
+
+    // --- UPDATED CUSTOM TAB LOGIC (ADD/EDIT/DELETE/ICON) ---
+    window.saveCustomTab = () => {
+        const name = document.getElementById('act-name').value;
+        const icon = document.getElementById('act-icon').value;
+        const showHome = document.getElementById('act-home').checked;
+        if(name) {
+            db.ref('custom_tabs').push({ name, icon, showHome });
+            resetTabForm();
+            alert('Tab Created');
+        }
+    };
+
+    window.editCustomTab = (id) => {
+        const t = customTabs.find(tab => tab.id === id);
+        if(t) {
+            document.getElementById('act-id').value = id;
+            document.getElementById('act-name').value = t.name;
+            document.getElementById('act-icon').value = t.icon || '';
+            document.getElementById('act-home').checked = t.showHome;
+            
+            document.getElementById('btn-save-tab').style.display = 'none';
+            document.getElementById('btn-update-tab').style.display = 'inline-block';
+            document.getElementById('btn-cancel-tab').style.display = 'inline-block';
+            window.scrollTo(0,0);
+        }
+    };
+
+    window.updateCustomTab = () => {
+        const id = document.getElementById('act-id').value;
+        const name = document.getElementById('act-name').value;
+        const icon = document.getElementById('act-icon').value;
+        const showHome = document.getElementById('act-home').checked;
+        
+        if(id && name) {
+            db.ref('custom_tabs/' + id).update({ name, icon, showHome });
+            alert('Tab Updated');
+            resetTabForm();
+        }
+    };
+
+    window.resetTabForm = () => {
+        document.getElementById('act-id').value = '';
+        document.getElementById('act-name').value = '';
+        document.getElementById('act-icon').value = '';
+        document.getElementById('act-home').checked = false;
+        
+        document.getElementById('btn-save-tab').style.display = 'inline-block';
+        document.getElementById('btn-update-tab').style.display = 'none';
+        document.getElementById('btn-cancel-tab').style.display = 'none';
+    };
+
+    window.saveCustomProduct = () => {
+        const tabId = document.getElementById('acp-tab-select').value;
+        const name = document.getElementById('acp-name').value;
+        const img = document.getElementById('acp-img').value;
+        const btnText = document.getElementById('acp-btn-text').value;
+        const link = document.getElementById('acp-link').value;
+        if(tabId && name && link) {
+            db.ref('custom_products').push({ tabId, name, img, btnText, link });
+            alert('Product added to Tab!');
+            document.getElementById('acp-name').value = '';
+        }
+    };
+
+    function updateAdminProductList() {
+        document.getElementById('admin-product-list').innerHTML = products.map(p => `<div class="admin-list-item"><span>${p.name}</span><button class="btn-sm btn-danger" onclick="deleteItem('products/${p.id}')">Del</button></div>`).join('');
+    }
+    
+    // UPDATED ADMIN LIST (SHOWS EDIT BUTTON)
+    function updateAdminCustomTabsList() {
+        document.getElementById('admin-custom-tabs-list').innerHTML = customTabs.map(t => `
+            <div class="admin-list-item">
+                <span><i class="${t.icon || 'fa fa-star'}"></i> ${t.name}</span>
+                <div>
+                    <button class="btn-sm btn-edit" onclick="editCustomTab('${t.id}')">Edit</button>
+                    <button class="btn-sm btn-danger" onclick="deleteItem('custom_tabs/${t.id}')">Del</button>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function updateAdminCustomProductsList() {
+        document.getElementById('admin-custom-products-list').innerHTML = customProducts.map(p => {
+            const tName = customTabs.find(t=>t.id===p.tabId)?.name || 'Unknown';
+            return `<div class="admin-list-item"><span>${p.name} [${tName}]</span><button class="btn-sm btn-danger" onclick="deleteItem('custom_products/${p.id}')">Del</button></div>`
+        }).join('');
+    }
+    function updateAdminNotificationList() {
+        document.getElementById('admin-notification-list').innerHTML = notifications.map(n => `<div class="admin-list-item"><span>${n.title}</span><button class="btn-sm btn-danger" onclick="deleteItem('notifications/${n.id}')">Del</button></div>`).join('');
+    }
+    function renderAdminMessages() {
+        document.getElementById('admin-messages-list').innerHTML = messages.map(m => `<div class="message-card"><div class="msg-header"><span>${m.name}</span><span>${new Date(m.date).toLocaleDateString()}</span></div><div class="msg-body">${m.message}</div><button class="btn-sm btn-danger" onclick="deleteItem('messages/${m.id}')">Del</button></div>`).join('');
+    }
+    function renderAdminJobApps() {
+        document.getElementById('admin-job-list').innerHTML = jobApps.map(j => `
+            <div class="message-card">
+                <div class="msg-header"><span>${j.name} (${j.mobile})</span><span>${new Date(j.date).toLocaleDateString()}</span></div>
+                <div class="msg-body">
+                    <strong>Doc:</strong> <a href="${j.doc}" target="_blank">View Document</a><br>
+                    <strong>Details:</strong> ${j.details || ''}
+                </div>
+                <button class="btn-sm btn-danger" onclick="deleteItem('job_apps/${j.id}')">Del</button>
+            </div>
+        `).join('');
+    }
+    function updateAdminSliderList() {
+        document.getElementById('admin-slider-list').innerHTML = slides.map(s => `
+            <div class="admin-list-item">
+                <img src="${s.img}" style="width:50px; height:30px; object-fit:cover;">
+                <button class="btn-sm btn-danger" onclick="deleteItem('slider/${s.id}')">Del</button>
+            </div>
+        `).join('');
+    }
+    function updateAdminCategoryList() {
+        document.getElementById('admin-category-list').innerHTML = categories.map(c => `<div class="admin-list-item"><span>${c.name}</span><button class="btn-sm btn-danger" onclick="deleteItem('categories/${c.id}')">Del</button></div>`).join('');
+    }
+    function updateAdminBrandList() {
+        document.getElementById('admin-brand-list').innerHTML = brands.map(b => `<div class="admin-list-item"><span>${b.name}</span><button class="btn-sm btn-danger" onclick="deleteItem('brands/${b.id}')">Del</button></div>`).join('');
+    }
+
+    // Basic Saves
+    window.saveSlide = () => { db.ref('slider').push({img: document.getElementById('as-img').value}); };
+    window.saveCategory = () => { db.ref('categories').push({name: document.getElementById('ac-name').value, img: document.getElementById('ac-img').value}); };
+    window.saveBrand = () => { db.ref('brands').push({name: document.getElementById('ab-name').value, img: document.getElementById('ab-img').value}); };
+    
+    window.loadPageContent = () => { document.getElementById('page-content-editor').value = pages[document.getElementById('page-select').value] || ''; };
+    window.savePageContent = () => { db.ref('pages').update({[document.getElementById('page-select').value]: document.getElementById('page-content-editor').value}); alert('Saved'); };
+    
+    window.saveSettings = () => {
+        db.ref('settings').update({
+            name: document.getElementById('set-name').value,
+            logo: document.getElementById('set-logo').value,
+            shareImg: document.getElementById('set-share-img').value,
+            copyright: document.getElementById('set-copyright').value,
+            facebook: document.getElementById('set-fb').value,
+            instagram: document.getElementById('set-insta').value,
+            twitter: document.getElementById('set-tw').value,
+            whatsapp: document.getElementById('set-wa').value,
+            telegram: document.getElementById('set-tg').value
+        });
+        alert('Saved');
+    };
+
+    window.requestNotifyPermission = () => { Notification.requestPermission(); };
+</script>
+</body>
+</html>
